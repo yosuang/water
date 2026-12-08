@@ -6,7 +6,7 @@
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { spaces, machines, panes, run, openOverlay, exec, hc, shared, setShared, watchFolder, window, checking, layoutOptions } from "herdr";
-import { inWorkspace, selectedWorkspace, workspaces, viewKey, toggleMember } from "./workspaces.js";
+import { inWorkspace, isBound, selectedWorkspace, workspaces, viewKey, toggleMember } from "./workspaces.js";
 
 // Where a space is now: its first terminal's live folder, else where it was made.
 // `ps`: panes(), read once by the caller (each read copies every pane).
@@ -392,13 +392,21 @@ export class SpaceList {
   }
 
   // Spaces in order, each worktree space moved under its main checkout's.
-  ordered(sp, ms) {
+  // Worktree -> main space, always from the full list: scopes and filters are display-only.
+  worktrees() {
+    const sp = spaces();
     const { locations } = spaceLocations(sp, panes());
-    // Publish worktree -> main space so the agents list can scope worktree agents too.
     const mainByRepo = new Map();
     for (let i = 0; i < sp.length; i++) { const g = this.git[locations[i].key]; if (g && !g.linked) mainByRepo.set(g.repo, sp[i].id); }
     const wt = {};
     for (let i = 0; i < sp.length; i++) { const g = this.git[locations[i].key]; if (g?.linked) { const m = mainByRepo.get(g.repo); if (m) wt[sp[i].id] = m; } }
+    return wt;
+  }
+
+  ordered(sp, ms) {
+    const { locations } = spaceLocations(sp, panes());
+    // Publish worktree -> main space so the agents list can scope worktree agents too.
+    const wt = this.worktrees();
     if (JSON.stringify(wt) !== JSON.stringify(shared("space.worktrees") ?? {})) setShared("space.worktrees", wt);
     const now = Date.now();
     const list = sp.map((w, i) => {
@@ -454,10 +462,11 @@ export class SpaceList {
     }
     // Simulate the batch so later indexes include earlier moves. An attempted
     // write can lose a sync conflict: allow the echo to settle before retrying.
+    // A filtered subset, like a scope, never reorders the global list.
     const order = sp.map(w => w.id);
     const target = out.map(r => r.w.id);
     const key = JSON.stringify([order, target, ms]);
-    if (order.every((id, i) => id === target[i])) {
+    if (order.every((id, i) => id === target[i]) || shared(viewKey("spaces.filterUnbound"))) {
       this.ordering = null;
     } else if (this.ordering?.key !== key || this.orderingDue(now, ms)) {
       const moved = new Set();
@@ -705,7 +714,10 @@ export class SpaceList {
   }
 
   rows(t, collapsed, sp) {
-    if (shared(viewKey("spaces.filterUnbound"))) sp = sp.filter(s => !workspaces().some(w => w.spaces.includes(s.id)));
+    if (shared(viewKey("spaces.filterUnbound"))) {
+      const wt = this.worktrees();
+      sp = sp.filter(s => !isBound(s.id, wt));
+    }
     this.visibleCount = sp.length;
     return this.grouped(t, collapsed, sp, machines());
   }

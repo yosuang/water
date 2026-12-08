@@ -4,7 +4,7 @@ import { agents, checking, closeOverlay, keys, layout, openOverlay, props, run, 
 import { AgentList, groupedBySpace } from "./agents.js";
 import { SidebarMenu, formatShortcut, icon } from "./menus.js";
 import { SpaceList, letterMark, wsFill } from "./spaces.js";
-import { workspaces, selectedWorkspace, selectWorkspace, createWorkspace, renameWorkspace, agentInWorkspace } from "./workspaces.js";
+import { workspaces, selectedWorkspace, selectWorkspace, createWorkspace, renameWorkspace, agentInWorkspace, isBound } from "./workspaces.js";
 import { SIDEBAR, DEFAULT_SIDEBAR_WIDTH, expanded, findNode, sidebarMode, rememberWidth, toggleSidebar } from "./sidebar.js";
 
 export default class SheetSide extends View {
@@ -101,7 +101,7 @@ export default class SheetSide extends View {
     // Same rule as the list: worktrees count toward their main space's workspace.
     const wt = shared("space.worktrees") ?? {};
     const cards = [{ id: null, name: "All", count: all.length },
-      ...workspaces().map(w => ({ id: w.id, name: w.name, count: all.filter(s => w.spaces.includes(s.id) || w.spaces.includes(wt[s.id] ?? "")).length }))];
+      ...workspaces().map(w => ({ id: w.id, name: w.name, count: all.filter(s => isBound(s.id, wt, [w])).length }))];
     const pairs = [];
     for (let i = 0; i < cards.length; i += 2) pairs.push(cards.slice(i, i + 2));
     const H = this.wsH ?? 120;

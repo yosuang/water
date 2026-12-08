@@ -109,7 +109,9 @@ panel stack. No theme/fonts set: the person's settings.json decides the look.
 - **One cluster key everywhere**: worktrees cluster by their MAIN space (`grp` tag set in
   `ordered()`); sort, section headers, scope filter, agent filter and card counts must all
   use it (own membership for non-worktrees). Using own membership anywhere splits
-  worktrees into "Unbound" and desyncs counts.
+  worktrees into "Unbound" and desyncs counts. The unbound filter and card counts share
+  `isBound` (workspaces.js); `space.worktrees` is published from the full space list, never
+  from a filtered or scoped subset, and a filtered view never rewrites the global order.
 - Dividers are hover-only by design (`color:"#00000000"`); a visible resting line was
   explicitly rejected.
 - The layout sets no theme/fonts; it inherits the person's settings. Workspaces themselves

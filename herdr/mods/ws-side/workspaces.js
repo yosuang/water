@@ -27,6 +27,9 @@ export const inWorkspace = spaceId => {
 // Agents of a worktree belong to its main space's workspace, like the space row does.
 export const agentInWorkspace = a => inWorkspace(a.space) || inWorkspace((shared("space.worktrees") ?? {})[a.space] ?? "");
 
+// A space is bound when it or its main checkout (worktrees follow their main) is a member.
+export const isBound = (id, wt, wsList = workspaces()) => wsList.some(w => w.spaces.includes(id) || w.spaces.includes(wt[id] ?? ""));
+
 export const selectWorkspace = id => setShared("workspace.selected", id);
 
 // View settings (sort/group/filter) are kept per workspace; "all" is its own scope.
